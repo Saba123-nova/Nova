@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ka"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NOVA ასისტენტი</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#070b1c">
+<meta name="claude:search" content="A Georgian-language phone assistant with a 2D animated face. It tells the time, calculates, saves notes, runs timers and answers free questions.">
+<style>
+:root{color-scheme:dark;--bg:#070b1c;--card:#141c3d;--text:#eef3ff;--blue:#5ac0ff;--orange:#ff9a3c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;display:flex;flex-direction:column}
+header{text-align:center;padding:8px}
+svg{width:150px;height:150px}
+.ring{transform-origin:100px 100px;animation:spin 9s linear infinite}
+.eye{transform-origin:center;transform-box:fill-box;animation:blink 4s infinite}
+.busy .ring{animation-duration:1s}
+#mouth{transform-origin:100px 128px}
+.talk #mouth{animation:talk .25s infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes talk{to{transform:scaleY(3)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#log{flex:1;overflow-y:auto;padding:0 14px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:85%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);align-self:flex-start}
+.me{align-self:flex-end;background:var(--blue);color:#06122a}
+nav,form{display:flex;gap:8px;padding:8px 14px}
+nav{overflow-x:auto}
+button{border:0;border-radius:20px;padding:10px 14px;background:var(--card);color:var(--text);font-size:15px;white-space:nowrap}
+input{flex:1;min-width:0;border:2px solid var(--card);border-radius:20px;padding:10px 14px;background:transparent;color:var(--text);font-size:16px}
+#send{background:var(--orange);color:#1b0d00}
+#lab{position:fixed;inset:0;background:var(--bg);z-index:5;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+#lab[hidden]{display:none}
+body,#lab{background:radial-gradient(1px 1px at 20% 30%,#fff8 50%,#0000 51%) 0 0/130px 170px,radial-gradient(1px 1px at 70% 80%,#9cf8 50%,#0000 51%) 0 0/190px 140px,radial-gradient(ellipse at 50% 15%,#1d2a66,#070b1c 70%)}
+.m{animation:pop .2s ease-out;border:1px solid #ffffff14}.me{background:linear-gradient(135deg,#7ad0ff,#3f9dff)}
+header svg{filter:drop-shadow(0 0 14px #3aa8ff88)}
+button,.btn{border:1px solid #5ac0ff44;transition:transform .1s}button:active,.btn:active{transform:scale(.92)}
+#send{background:linear-gradient(135deg,#ffb15a,#ff7a2a)}
+#lab .low{background:#0b1230cc;border-top:1px solid #5ac0ff44}input[type=range]{accent-color:#ff9a3c}
+body::after{content:"";position:fixed;inset:0;z-index:8;pointer-events:none;background:repeating-linear-gradient(0deg,#5ae8ff0d 0 1px,#0000 1px 4px);box-shadow:inset 0 0 60px #1a9bff44}
+header{position:relative}header svg{width:170px;height:170px}
+.hud{position:absolute;top:10px;font:11px ui-monospace,monospace;color:#5ae8ff;letter-spacing:.12em;text-align:left;line-height:1.7}
+.r2{transform-origin:100px 100px;animation:spin 5s linear infinite reverse}
+.m{border-radius:4px 14px;border:1px solid #5ae8ff66;background:#0d2a4a99;box-shadow:0 0 12px #1a9bff33,inset 0 0 14px #1a9bff22}.me{background:#5ae8ff;color:#04121f}
+button,.btn,select,input{border-radius:4px 12px}button,.btn,select{background:#0b2040cc;border:1px solid #5ae8ff88;box-shadow:inset 0 0 10px #1a9bff33;color:#cdf6ff}
+#send{background:#5ae8ff;color:#04121f}input{border-color:#5ae8ff55}
+#boot{position:fixed;inset:0;z-index:9;background:#030814;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:14px ui-monospace,monospace;color:#5ae8ff;letter-spacing:.2em;animation:gone .2s .5s forwards}
+#boot i{width:200px;height:3px;background:#5ae8ff;box-shadow:0 0 12px #5ae8ff;animation:load .5s ease-out}
+@keyframes load{from{width:0}}@keyframes gone{to{opacity:0;visibility:hidden}}
+#tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%}#tools[hidden]{display:none}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}#cv{width:100%;height:100%;display:block;touch-action:none}
+.bar{position:absolute;left:0;right:0;display:flex;gap:8px;padding:10px 12px;flex-wrap:wrap;align-items:center}
+.top{top:env(safe-area-inset-top,0px)}.low{bottom:env(safe-area-inset-bottom,0px)}
+select,.btn{border:0;border-radius:20px;padding:10px 12px;background:var(--card);color:var(--text);font-size:15px}
+#boom{flex:1;min-width:0}#info{width:100%;margin:0;text-align:center}
+</style>
+</head><body>
+<section id="lab" hidden><canvas id="cv"></canvas><video id="cam" playsinline muted hidden style="position:absolute;right:8px;bottom:150px;width:96px;border:1px solid #5ae8ff;border-radius:8px;transform:scaleX(-1);pointer-events:none"></video>
+<div class="bar top"><select id="model" aria-label="მოდელი"><option value="robot">რობოტი</option><option value="rocket">რაკეტა</option><option value="arm">რობოტის ხელი</option><option value="drone">დრონი</option><option value="rover">მარსმავალი</option></select>
+<label class="btn">ფოტოდან 3D<input id="photo" type="file" accept="image/*" hidden></label><label class="btn">ჩემი ფაილი (.glb)<input id="file" type="file" accept=".glb" hidden></label><button id="holo">ჰოლოგრამა: ჩართ.</button><button id="spin">ავტოტრიალი: გამორთ.</button><button id="move">გადატანა: გამორთ.</button><button id="paint">ფერი</button><button id="hands">✋ ჟესტები</button><button id="close">დახურვა</button></div>
+<div class="bar low"><div id="tools" hidden><button data-r="x">⟲ X</button><button data-r="y">⟲ Y</button><button data-r="z">⟲ Z</button><button id="join">შეერთება</button><button id="side">სხვა მხარე</button><button id="undo">საწყისზე</button><button id="done">✕</button></div><p id="info"></p><span>დაშლა</span><input id="boom" type="range" min="0" max="100" value="0" aria-label="დაშლა"><button id="reset">აწყობა</button></div></section>
+<div id="boot" onclick="this.remove()"><b>N O V A</b><i></i><span>სისტემა იტვირთება</span></div>
+<header id="face"><div class="hud" style="left:12px">NOVA OS<br>● ONLINE</div><div class="hud" style="right:12px;text-align:right" id="clock"></div>
+<svg viewBox="0 0 200 200" role="img" aria-label="NOVA">
+<g class="r2" fill="none" stroke="#5ae8ff" opacity=".6"><circle cx="100" cy="100" r="81" stroke-width="7" stroke-dasharray="2 8"/><circle cx="100" cy="100" r="97" stroke-width="1" stroke-dasharray="60 20 4 20"/></g><g class="ring" fill="none" stroke="#5ac0ff"><circle cx="100" cy="100" r="92" stroke-width="4" stroke-dasharray="120 50 30 50"/><circle cx="192" cy="100" r="6" fill="#fff"/></g>
+<rect x="42" y="55" width="116" height="92" rx="34" fill="#eef3ff"/>
+<rect x="54" y="68" width="92" height="66" rx="24" fill="#10173a"/>
+<circle class="eye" cx="80" cy="95" r="10" fill="#5ae8ff"/><circle class="eye" cx="120" cy="95" r="10" fill="#5ae8ff"/>
+<rect id="mouth" x="86" y="118" width="28" height="4" rx="2" fill="#5ae8ff"/>
+<circle cx="100" cy="42" r="7" fill="#ff9a3c"/><path d="M100 48v8" stroke="#eef3ff" stroke-width="4"/>
+</svg>
+</header>
+<div id="log" aria-live="polite"></div>
+<nav><button data-q="საათი">საათი</button><button data-q="თარიღი">თარიღი</button><button data-q="დავალებები">დავალებები</button><button data-q="წამზომი">წამზომი</button><button data-q="კამათელი">კამათელი</button><button data-q="ჩანაწერები">ჩანაწერები</button><button data-q="დახმარება">დახმარება</button><button id="mic">🎤 ხმოვანი რეჟიმი</button><button id="open3d">3D მოდელები</button><button id="sfx">ეფექტები: ჩართული</button><button id="voice">ხმა: გამორთული</button></nav>
+<form id="f"><input id="q" autocomplete="off" placeholder="მომწერეთ..." aria-label="ბრძანება"><button id="send">გაგზავნა</button></form>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+const $=id=>document.getElementById(id),history=[];
+let actx=null,sfx=true;
+function beep(f,d=.08,when=0,type='sine',vol=.08){
+  if(!sfx)return;
+  try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();
+  const t=actx.currentTime+when,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+d)}catch(e){}
+}
+const tune=(a,type)=>a.forEach((f,i)=>beep(f,.14,i*.07,type));
+let voice=false,notes=[],ai=null,busy=false;
+try{const n=JSON.parse(localStorage.getItem('notes'));if(Array.isArray(n))notes=n}catch(e){}
+const save=()=>{try{localStorage.setItem('notes',JSON.stringify(notes))}catch(e){}};
+const aiReady=window.claude?window.claude.use('sample').then(s=>ai=s).catch(()=>null):Promise.resolve();
+function add(text,me){const d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=text;$('log').append(d);$('log').scrollTop=1e9;return d}
+function talk(text){
+  $('face').classList.add('talk');
+  setTimeout(()=>$('face').classList.remove('talk'),Math.min(4000,text.length*60));
+  if(voice&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=/[ა-ჰ]/.test(text)?'ka-GE':'en-US';speechSynthesis.speak(u)}
+}
+function say(t){add(t);talk(t);tune([660,990])}
+function calc(s){
+  const k=s.match(/\d+(\.\d+)?|[-+*/()]/g);let i=0;
+  const atom=()=>{const t=k[i++];if(t==='-')return -atom();if(t==='('){const v=sum();i++;return v}return Number(t)};
+  const mul=()=>{let v=atom();while(k[i]==='*'||k[i]==='/'){v=k[i++]==='*'?v*atom():v/atom()}return v};
+  const sum=()=>{let v=mul();while(k[i]==='+'||k[i]==='-'){v=k[i++]==='+'?v+mul():v-mul()}return v};
+  const v=sum();return i>=k.length&&Number.isFinite(v)?Math.round(v*1e8)/1e8:null;
+}
+let sw=0,tasks=[];
+try{const n=JSON.parse(localStorage.getItem('tasks'));if(Array.isArray(n))tasks=n}catch(e){}
+const keep=()=>{try{localStorage.setItem('tasks',JSON.stringify(tasks))}catch(e){}};
+const list=()=>tasks.length?tasks.map((x,i)=>(x.done?'✅ ':'⬜ ')+(i+1)+'. '+x.t).join('\n'):'დავალებები არ არის. დაწერეთ: დავალება ძრავის ყიდვა';
+const rnd=n=>Math.floor(Math.random()*n);
+const r2=v=>Math.round(v*100)/100;
+function extra(t){
+  const l=t.toLowerCase().replace(/,/g,'.');let m;
+  if(m=t.match(/^დავალება\s+(.+)/)){tasks.push({t:m[1],done:false});keep();return list()}
+  if(l==='დავალებები')return list();
+  if(m=l.match(/^შესრულდა\s+(\d+)/)){const x=tasks[m[1]-1];if(!x)return 'ასეთი ნომერი არ არის.';x.done=true;keep();return list()}
+  if(l==='გაასუფთავე'){tasks=tasks.filter(x=>!x.done);keep();return list()}
+  if(m=t.match(/^შემახსენე\s+(\d{1,4})\s*(?:წუთში\s*)?(.+)/)){setTimeout(()=>{tune([880,1175,1568],'square');say('შეხსენება: '+m[2]);if(navigator.vibrate)navigator.vibrate(600)},m[1]*60000);return 'შეგახსენებთ '+m[1]+' წუთში. აპი ღია დატოვეთ.'}
+  if(l==='წამზომი'){if(!sw){sw=Date.now();return 'წამზომი ჩაირთო. გასაჩერებლად ისევ დაწერეთ: წამზომი'}const d=(Date.now()-sw)/1000;sw=0;return 'გავიდა '+d.toFixed(1)+' წამი.'}
+  if(l==='კამათელი')return '🎲 '+(1+rnd(6));
+  if(l==='მონეტა')return rnd(2)?'🪙 გერბი':'🪙 საფასური';
+  if(l==='პაროლი'){const c='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#$%';const a=crypto.getRandomValues(new Uint32Array(14));return Array.from(a,x=>c[x%c.length]).join('')}
+  if(m=l.match(/^ომი\s+([\d.]+)\s+([\d.]+)$/)){const v=+m[1],i=+m[2];return i>0?'წინაღობა R = '+r2(v/i)+' Ω, სიმძლავრე P = '+r2(v*i)+' W':'დენი ნულზე მეტი უნდა იყოს.'}
+  if(m=l.match(/^led\s+([\d.]+)$/)){const v=+m[1];return v>2?'წითელი LED-ისთვის (2 V, 15 mA): მინიმუმ '+Math.ceil((v-2)/.015)+' Ω რეზისტორი. აიღეთ ტოლი ან უფრო დიდი ნომინალი.':'ძაბვა 2 V-ზე მეტი უნდა იყოს.'}
+  if(m=l.match(/^([\d.]+)\s*კმ$/))return m[1]+' კმ = '+r2(m[1]*.621371)+' მილი';
+  if(m=l.match(/^([\d.]+)\s*სმ$/))return m[1]+' სმ = '+r2(m[1]/2.54)+' ინჩი';
+  if(m=l.match(/^(-?[\d.]+)\s*c$/))return m[1]+' °C = '+r2(m[1]*1.8+32)+' °F';
+  return null;
+}
+function local(t){
+  const x=extra(t);if(x!==null)return x;
+  const l=t.toLowerCase();let m;
+  const n=' '+l.replace(/[?!.,:;"„“]/g,' ').replace(/\s+/g,' ').trim()+' ';
+  const q=n.replace(/ (ნოვა|nova|მითხარი|მითხარით|გთხოვ|გეთაყვა|ახლა|ეხა|ახლავე|ზუსტად|ერთი|აბა|ხო|თუ იცი|იცი)(?= )/g,'').replace(/ (ნოვა|ახლა|ეხა|იცი|ზუსტად)(?= )/g,'').trim();
+  const isTime=/^(საათი|დრო|time|რომელი საათია|რა საათია|რამდენი საათია|საათი (რამდენია|რომელია|რა არის)|რა დროა|romeli saatia|ra saatia|what time is it)$/.test(q);
+  const isDate=/^(თარიღი|date|(დღეს )?(რა|რომელი) (რიცხვია|თარიღია|დღეა)( დღეს)?|(დღევანდელი|დღეს) (თარიღი|რიცხვი)|რა არის (დღევანდელი )?თარიღი|კვირის რა დღეა( დღეს)?|what is the date)$/.test(q);
+  if(isTime)return 'ახლა არის '+new Date().toLocaleTimeString('ka-GE',{hour:'2-digit',minute:'2-digit'});
+  if(isDate)return 'დღეს არის '+new Date().toLocaleDateString('ka-GE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  if(/^[\d\s.+\-*/()]+$/.test(l)&&/\d/.test(l)){const v=calc(l);return v===null?'ეს ვერ გამოვთვალე.':'პასუხია '+v}
+  if(m=t.match(/^ჩაიწერე\s+(.+)/i)){notes.push(m[1]);save();return 'ჩავიწერე.'}
+  if(l==='ჩანაწერები')return notes.length?notes.map((n,i)=>(i+1)+'. '+n).join('\n'):'ჩანაწერები ცარიელია. დაწერეთ: ჩაიწერე ბატარეის ყიდვა';
+  if(l==='წაშალე ჩანაწერები'){notes=[];save();return 'ჩანაწერები წავშალე.'}
+  if(m=l.match(/^ტაიმერი\s+(\d{1,4})/)){const n=+m[1];setTimeout(()=>{tune([880,1175,880,1175,1568],'square');say('დრო ამოიწურა! ('+n+' წუთი)');if(navigator.vibrate)navigator.vibrate(600)},n*60000);return n+' წუთიანი ტაიმერი ჩაირთო. აპი ღია დატოვეთ.'}
+  if(l==='დახმარება')return 'შემიძლია:\n• საათი, თარიღი\n• 25*4+10\n• ჩაიწერე ...\n• ჩანაწერები / წაშალე ჩანაწერები\n• ტაიმერი 5 (წუთი)\n• დავალება ... / დავალებები / შესრულდა 1 / გაასუფთავე\n• შემახსენე 10 წუთში ...\n• წამზომი, კამათელი, მონეტა, პაროლი\n• ომი 9 0.02 (ვოლტი, ამპერი)\n• led 9 (კვების ძაბვა)\n• 5 კმ, 10 სმ, 25 c';
+  return null;
+}
+async function ask(t){
+  t=t.trim();if(!t||busy)return;
+  add(t,true);beep(520,.07,0,'triangle');
+  const a=local(t);if(a!==null){say(a);return}
+  busy=true;$('face').classList.add('busy');const box=add('ვფიქრობ...');
+  try{
+    await aiReady;
+    if(!ai){box.textContent='ამ ვერსიაში თავისუფალ კითხვებზე ვერ ვპასუხობ. დაწერეთ: დახმარება';return}
+    history.push({role:'user',content:t});
+    const msgs=history.slice(-9);
+    msgs[0]={role:'user',content:'შენ ხარ NOVA, NOVA Technologies-ის ასისტენტი. უპასუხე მოკლედ, მომხმარებლის ენაზე.\n\n'+msgs[0].content};
+    const r=await ai(msgs,{cache:false,onText:({text})=>{box.textContent=text;$('log').scrollTop=1e9}});
+    box.textContent=r.text;tune([660,880,1320]);history.push({role:'assistant',content:r.text});talk(r.text);
+  }catch(e){
+    if(history.at(-1)?.role==='user')history.pop();
+    box.textContent='პასუხი ვერ მივიღე. სცადეთ ცოტა ხანში.';
+  }finally{busy=false;$('face').classList.remove('busy')}
+}
+$('f').onsubmit=e=>{e.preventDefault();if(busy)return;ask($('q').value);$('q').value=''};
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>ask(b.dataset.q));
+$('voice').onclick=e=>{voice=!voice;e.target.textContent='ხმა: '+(voice?'ჩართული':'გამორთული');if(!voice&&window.speechSynthesis)speechSynthesis.cancel()};
+if(!window.claude)$('photo').parentElement.hidden=true;
+say('გამარჯობა! მე ვარ NOVA. რით დაგეხმაროთ?');
+setInterval(()=>{const d=new Date();$('clock').innerHTML=d.toLocaleTimeString('en-GB')+'<br>'+d.toLocaleDateString('en-GB')},1000);
+[200,300,450,600,900,1200].forEach((f,i)=>beep(f,.2,i*.12,'sine',.05));
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let talking=false,rec=null,empty=0;
+function stopVoice(msg){
+  talking=false;if(rec){try{rec.abort()}catch(e){}rec=null}
+  $('mic').textContent='🎤 ხმოვანი რეჟიმი';if(msg)add(msg);
+}
+const noMic='მიკროფონი მიუწვდომელია. გახსენით აპი Chrome-ში და ნება დართეთ მიკროფონს.';
+function listen(){
+  if(!talking)return;
+  if((window.speechSynthesis&&speechSynthesis.speaking)||busy){setTimeout(listen,400);return}
+  let heard='';
+  rec=new SR();rec.lang='ka-GE';rec.interimResults=false;
+  rec.onresult=e=>{heard=e.results[0][0].transcript};
+  rec.onerror=e=>{
+    if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error))stopVoice(noMic);
+    else if(e.error==='language-not-supported')stopVoice('ამ ტელეფონზე ქართული ხმის ამოცნობა არ არის.');
+    else if(e.error==='network')stopVoice('ხმის ამოცნობას ინტერნეტი სჭირდება.');
+  };
+  rec.onend=async()=>{
+    if(!talking)return;
+    if(heard){empty=0;await ask(heard.replace(/[.]$/,''))}
+    else if(++empty>=3){stopVoice('ხმა არ ისმოდა, ხმოვანი რეჟიმი გამოვრთე.');return}
+    setTimeout(listen,500);
+  };
+  try{rec.start()}catch(e){stopVoice(noMic)}
+}
+$('mic').onclick=()=>{
+  if(talking){stopVoice();return}
+  if(!SR){add(noMic);return}
+  talking=true;empty=0;$('mic').textContent='⏹ გისმენთ...';
+  if(!voice){voice=true;$('voice').textContent='ხმა: ჩართული'}
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  listen();
+};
+
+let G=null;
+function lab(){
+  const R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true,alpha:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100),hold=new THREE.Group();
+  scene.add(hold,new THREE.HemisphereLight(0xdde8ff,0x30284a,1));const sun=new THREE.DirectionalLight(0xfff0dd,.85);sun.position.set(3,6,4);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+  const sc=sun.shadow.camera;sc.left=sc.bottom=-7;sc.right=sc.top=7;scene.add(sun);
+  const rim=new THREE.DirectionalLight(0x3aa8ff,.8);rim.position.set(-5,2,-4);scene.add(rim);
+  R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShadowMaterial({opacity:.35}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.4;floor.receiveShadow=true;scene.add(floor);
+  const rings=[2.2,2.7,3.4].map((r,i)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r,.015,8,90,i?Math.PI*1.5:Math.PI*2),new THREE.MeshBasicMaterial({color:0x3ac0ff,transparent:true,opacity:.8-i*.2}));m.rotation.x=Math.PI/2;m.position.y=-2.38;scene.add(m);return m});
+  let boom=0;const glow=(p,on)=>p&&p.m.traverse(o=>{if(o.userData.orig){o.material.opacity=on?.6:.14;o.material.color.setHex(on?0xffa040:0x1fbfff)}else if(o.material&&o.material.emissive)o.material.emissive.setHex(on?0x1d5f99:(o.userData.base||0))});
+  let sel=null,root,parts=[],dist=11,picked=null,pts=new Map(),pinch=0;
+  const ray=new THREE.Raycaster(),V=THREE.Vector3;
+  const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.4,metalness:.2});
+  const W=0xeef3ff,O=0xff8a30,D=0x1b2248,M=0x8f9cb8,C=0x5ae8ff;
+  const box=(x,y,z,c)=>{const g=new THREE.BoxGeometry(x,y,z,10,10,10),a=g.attributes.position,n=g.attributes.normal,r=Math.min(x,y,z)*.3,h=new V(x/2-r,y/2-r,z/2-r),v=new V(),q=new V();
+    for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);q.copy(v).clamp(h.clone().negate(),h);v.sub(q).normalize();n.setXYZ(i,v.x,v.y,v.z);q.addScaledVector(v,r);a.setXYZ(i,q.x,q.y,q.z)}
+    return new THREE.Mesh(g,mat(c))};
+  const cyl=(a,b,h,c)=>new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,32),mat(c));
+  const ball=(r,c)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),mat(c));if(c===C||c===0xff4a5a){m.material.emissive.setHex(c);m.userData.base=c}return m};
+  function part(name,m,pos,dir,rz=0){m.castShadow=true;m.position.set(...pos);m.rotation.z=rz;root.add(m);parts.push({name,m,home:m.position.clone(),dir:new V(...dir),off:new V()})}
+  const models={
+    robot(){part('თავი',box(1.7,1.15,1.1,W),[0,1.2,0],[0,1.4,0]);part('ეკრანი',box(1.3,.75,.15,D),[0,1.2,.6],[0,1.4,1.6]);
+      for(const q of[-1,1]){part('თვალი',ball(.13,C),[q*.3,1.2,.7],[q*.5,1.4,2.5]);part('ხელი',cyl(.13,.13,1,O),[q*.9,-.2,0],[q*1.6,0,0]);part('ბორბალი',cyl(.4,.4,.25,D),[q*.55,-1.2,0],[q*1.2,-1,0],Math.PI/2)}
+      part('ტანი',box(1.2,1,.9,O),[0,0,0],[0,0,0]);part('ბატარეა',box(.7,.5,.3,0x55d87a),[0,0,-.25],[0,0,-2]);part('კისერი',cyl(.2,.2,.2,M),[0,.55,0],[0,.6,0]);part('ანტენა',ball(.14,0xff4a5a),[0,2,0],[0,2,0])},
+    rocket(){part('წვერი',cyl(0,.6,1.2,O),[0,2,0],[0,1.6,0]);part('კორპუსი',cyl(.6,.6,2.4,W),[0,.2,0],[0,0,0]);part('საქშენი',cyl(.3,.55,.6,M),[0,-1.3,0],[0,-1.4,0]);
+      part('ილუმინატორი',ball(.25,C),[0,.7,.55],[0,0,1.8]);part('საწვავის ავზი',cyl(.4,.4,1.2,0x55d87a),[0,-.3,0],[-2,0,0]);
+      for(const[x,z]of[[1,0],[-1,0],[0,1],[0,-1]])part('ფრთა',box(x?.6:.1,1,z?.6:.1,O),[x*.8,-.7,z*.8],[x*1.3,-.3,z*1.3])},
+    arm(){part('საძირკველი',cyl(.8,1,.5,D),[0,-1.8,0],[0,-.8,0]);part('მხრის ძრავი',ball(.4,M),[0,-1.3,0],[-1.2,0,0]);part('ქვედა რგოლი',box(.4,1.8,.4,O),[-.35,-.4,0],[-1.4,.3,0],.4);
+      part('იდაყვის ძრავი',ball(.35,M),[-.7,.45,0],[-.5,1.4,0]);part('ზედა რგოლი',box(.35,1.7,.35,O),[.05,1,0],[.6,1.2,0],-.95);part('მაჯა',ball(.27,M),[.75,1.5,0],[1.3,.5,0]);
+      for(const q of[-1,1])part('თითი',box(.12,.6,.15,W),[1.1,1.3+q*.22,0],[2,q,0],1.57)},
+    drone(){part('კორპუსი',box(1.3,.45,1.3,W),[0,0,0],[0,0,0]);part('ბატარეა',box(.8,.25,.6,0x55d87a),[0,-.4,0],[0,-1.4,0]);part('კამერა',ball(.28,D),[0,-.25,.75],[0,-.6,1.6]);part('ფრენის კონტროლერი',box(.6,.12,.6,O),[0,.3,0],[0,1.5,0]);
+      for(const x of[-1,1])for(const z of[-1,1]){const a=box(1.3,.12,.16,M);a.rotation.y=-Math.atan2(z,x);part('მკლავი',a,[x*.95,0,z*.95],[x*.6,0,z*.6]);part('ძრავი',cyl(.2,.2,.35,D),[x*1.45,.15,z*1.45],[x*1.2,.3,z*1.2]);part('პროპელერი',box(1.2,.04,.14,O),[x*1.45,.42,z*1.45],[x*1.2,1.4,z*1.2])}},
+    rover(){part('შასი',box(2.4,.4,1.4,M),[0,-.6,0],[0,0,0]);part('ელექტრონიკის ბლოკი',box(1.2,.5,.9,W),[-.3,-.15,0],[0,1,0]);part('მზის პანელი',box(2.2,.08,1.6,0x2456c8),[-.2,.25,0],[0,2,0]);part('ანძა',cyl(.08,.08,1.2,M),[.9,.2,0],[1,.8,0]);part('კამერა',box(.5,.35,.4,O),[.9,.95,0],[1.6,1.6,0]);
+      for(const x of[-1,0,1])for(const z of[-1,1]){const w=cyl(.38,.38,.28,D);w.rotation.x=Math.PI/2;part('ბორბალი',w,[x*.95,-1,z*.95],[x*.8,-.6,z*1.5])}}
+  };
+  function fresh(){sel=null;$('tools').hidden=true;hold.clear();root=new THREE.Group();hold.add(root);parts=[];hold.rotation.set(.15,-.5,0);$('boom').value=0;$('info').textContent='ერთი თითი: ტრიალი. ორი თითი: ზუმი. შეხება: ნაწილის სახელი.';dist=13}
+  function build(k){job++;fresh();models[k]()}
+  let job=0;
+  const num=(v,d,a,b)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;
+  const arr=(v,d,a,b)=>d.map((x,i)=>num(Array.isArray(v)?v[i]:x,x,a,b));
+  async function shrink(f){
+    const url=URL.createObjectURL(f),img=new Image();
+    try{img.src=url;await img.decode();
+      const k=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}finally{URL.revokeObjectURL(url)}
+  }
+  async function fromPhoto(f){
+    const my=++job,info=$('info'),note=t=>{if(my===job)info.textContent=t};
+    note('ფოტოს ვათვალიერებ... ამას შეიძლება ერთ წუთამდე დასჭირდეს.');
+    try{
+      await aiReady;
+      if(!ai||!(await ai.limits()).images){note('აქ ფოტოს ამოცნობა არ მუშაობს.');return}
+      const data=await ai.json('Look at the main object in the photo and describe an approximate 3D model of it, made of simple shapes, so it can be taken apart. Include plausible internal parts. Reply with JSON only: {"name":"","parts":[{"name":"","shape":"box|cylinder|sphere|cone|torus","size":[x,y,z],"pos":[x,y,z],"rot":[x,y,z],"color":"#rrggbb"}]}. Names in Georgian; mark guessed internal parts with (სავარაუდო). y is up, z faces the viewer, the whole object is centred at 0,0,0 and about 4 units across. size is the full width, height and depth; cylinder and cone stand along y; torus lies in the x-y plane with size[0] as outer diameter. rot is in degrees. Use 8 to 30 parts.',{images:[await shrink(f)],modelTier:'complex',cache:false});
+      if(my!==job)return;
+      const list=(data&&Array.isArray(data.parts)?data.parts:[]).slice(0,40);
+      if(!list.length){note('საგანი ვერ ამოვიცანი. სცადეთ უფრო მკაფიო ფოტო.');return}
+      fresh();
+      list.forEach((d,i)=>{
+        const sz=arr(d.size,[.5,.5,.5],.03,6),pos=arr(d.pos,[0,0,0],-4,4),rot=arr(d.rot,[0,0,0],-360,360);
+        const col=/^#[0-9a-f]{6}$/i.test(d.color)?parseInt(d.color.slice(1),16):M,[x,y,z]=sz;let m;
+        if(d.shape==='cylinder'||d.shape==='cone'){m=cyl(d.shape==='cone'?0:.5,.5,1,col);m.scale.set(x,y,z)}
+        else if(d.shape==='sphere'){m=ball(.5,col);m.scale.set(x,y,z)}
+        else if(d.shape==='torus')m=new THREE.Mesh(new THREE.TorusGeometry(x*.42,x*.08,16,64),mat(col));
+        else m=box(x,y,z,col);
+        const dir=pos.map(v=>v*1.3);if(Math.hypot(...pos)<.3){const a=i*2.4;dir[0]+=Math.cos(a)*1.6;dir[2]+=Math.sin(a)*1.6}
+        part(String(d.name||'ნაწილი '+(i+1)).slice(0,60),m,pos,dir);
+        m.rotation.set(...rot.map(v=>v*Math.PI/180));
+      });
+      tune([660,880,1320],'triangle');
+      note(String(data.name||'მოდელი').slice(0,60)+': მიახლოებითი მოდელი. გაასრიალეთ „დაშლა“.');
+    }catch(e){note('მოდელი ვერ ავაწყე. სცადეთ ცოტა ხანში ან სხვა ფოტოთი.')}
+  }
+  $('photo').onchange=e=>{if(e.target.files[0])fromPhoto(e.target.files[0]);e.target.value=''};
+  let auto=false,move=false,hue=0,holo=true;
+  $('holo').onclick=e=>{holo=!holo;e.target.textContent='ჰოლოგრამა: '+(holo?'ჩართ.':'გამორთ.');tune(holo?[500,900,1400]:[1400,900,500])};
+  const glowMat=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  function skin(p){
+    const meshes=[];p.m.traverse(o=>{if(o.isMesh)meshes.push(o)});
+    meshes.forEach(o=>{
+      if(holo){o.userData.orig=o.material;o.material=glowMat(0x1fbfff,.14);
+        const l=new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry,9),new THREE.LineBasicMaterial({color:0x6ff0ff,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false}));l.raycast=()=>{};o.add(l);o.userData.line=l}
+      else if(o.userData.orig){o.material=o.userData.orig;o.userData.orig=null;o.remove(o.userData.line)}
+      o.castShadow=!holo});
+    p.holo=holo;
+  }
+  const scan=new THREE.Mesh(new THREE.RingGeometry(2.3,2.45,90),glowMat(0x5ae8ff,.6));scan.rotation.x=-Math.PI/2;scene.add(scan);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(2.6,1,2.2,60,1,true),glowMat(0x1a8cff,.09));beam.position.y=-1.3;scene.add(beam);
+  const pos=new Float32Array(600);for(let i=0;i<600;i+=3){const a=Math.random()*6.283,r=1+Math.random()*3;pos.set([Math.cos(a)*r,Math.random()*6-2.4,Math.sin(a)*r],i)}
+  const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0x7ff4ff,size:.05,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(dust);
+  $('spin').onclick=e=>{auto=!auto;e.target.textContent='ავტოტრიალი: '+(auto?'ჩართ.':'გამორთ.');beep(auto?990:500)};
+  $('move').onclick=e=>{move=!move;e.target.textContent='გადატანა: '+(move?'ჩართ.':'გამორთ.');beep(move?990:500)};
+  $('paint').onclick=()=>{hue=(hue+.17)%1;beep(600+hue*600,.1,0,'triangle');parts.forEach(p=>p.m.traverse(o=>{const c=o.material&&o.material.color;if(!c)return;const h={};c.getHSL(h);if(h.s>.5&&!o.userData.base){o.userData.h=o.userData.h??h.h;c.setHSL((o.userData.h+hue)%1,h.s,h.l)}}))};
+  function fromFile(f){job++;
+    f.arrayBuffer().then(b=>new THREE.GLTFLoader().parse(b,'',g=>{
+      fresh();g.scene.updateMatrixWorld(true);
+      const all=new THREE.Box3().setFromObject(g.scene),mid=all.getCenter(new V()),size=all.getSize(new V()),k=4/Math.max(size.x,size.y,size.z),list=[];
+      g.scene.traverse(o=>{if(o.isMesh)list.push(o)});
+      root.scale.setScalar(k);root.position.copy(mid).multiplyScalar(-k);root.updateMatrixWorld(true);hold.updateMatrixWorld(true);
+      const q=hold.quaternion.clone();hold.quaternion.identity();hold.updateMatrixWorld(true);
+      list.forEach((m,i)=>{m.castShadow=true;if(!Array.isArray(m.material))m.material=m.material.clone();if(m.material.emissive)m.userData.base=m.material.emissive.getHex();const c=new THREE.Box3().setFromObject(m).getCenter(new V()).divideScalar(k);root.attach(m);parts.push({name:m.name||'ნაწილი '+(i+1),m,home:m.position.clone(),dir:c.multiplyScalar(1.2),off:new V()})});
+      hold.quaternion.copy(q);
+      if(list.length<2)$('info').textContent='ეს მოდელი ერთი ნაწილისგან შედგება, ამიტომ ვერ დაიშლება.';
+    },()=>$('info').textContent='ფაილი ვერ გაიხსნა.'))
+  }
+  const cv=$('cv'),xy=e=>({x:e.clientX,y:e.clientY});
+  let down=null,joining=false,side=0;
+  const say3=t=>$('info').textContent=t;
+  function select(p){if(sel&&sel!==p)glow(sel,false);sel=p;joining=false;$('tools').hidden=!p;if(p){glow(p,true);say3(p.name)}}
+  function hit(e){const r=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);
+    const h=ray.intersectObjects(parts.map(p=>p.m),true)[0];return h?parts.find(p=>p.m===h.object||p.m.getObjectById(h.object.id)):null}
+  const remember=p=>{p.q0=p.q0||p.m.quaternion.clone();p.dir0=p.dir0||p.dir.clone()};
+  const tree=p=>[p,...parts.filter(c=>c.to===p).flatMap(tree)];
+  const shift=(p,v)=>tree(p).forEach(c=>{c.off.add(v);c.m.position.add(v)});
+  function bounds(p){
+    const q=hold.quaternion.clone(),y=hold.position.y;hold.quaternion.identity();hold.position.y=0;hold.updateMatrixWorld(true);
+    const b=new THREE.Box3().setFromObject(p.m);b.min.sub(root.position).divideScalar(root.scale.x);b.max.sub(root.position).divideScalar(root.scale.x);
+    hold.quaternion.copy(q);hold.position.y=y;hold.updateMatrixWorld(true);return b}
+  function turn(axis){if(!sel)return;remember(sel);const c=bounds(sel).getCenter(new V());
+    sel.m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new V(axis==='x'?1:0,axis==='y'?1:0,axis==='z'?1:0),Math.PI/4));
+    const d=c.sub(bounds(sel).getCenter(new V()));sel.off.add(d);sel.m.position.add(d);beep(700,.08,0,'triangle')}
+  function attach(to){
+    remember(sel);const A=bounds(sel),B=bounds(to),want=B.getCenter(new V()),sa=A.getSize(new V()),sb=B.getSize(new V());
+    const [k,sign]=[['y',1],['x',1],['x',-1],['z',1],['z',-1],['y',-1]][side%6];want[k]+=sign*(sa[k]+sb[k])/2;
+    shift(sel,want.sub(A.getCenter(new V())));sel.to=to;sel.dir.copy(to.dir);tune([880,1320],'square');
+    say3(sel.name+' მიერთდა: '+to.name+'. სხვა ადგილისთვის დააჭირეთ „სხვა მხარე“.')}
+  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>turn(b.dataset.r));
+  $('join').onclick=()=>{if(!sel)return;joining=true;say3('ახლა შეეხეთ იმ ნაწილს, რომელსაც გინდათ მიუერთოთ.')};
+  $('side').onclick=()=>{if(!sel||!sel.to){say3('ჯერ შეაერთეთ ნაწილი.');return}side++;attach(sel.to)};
+  $('undo').onclick=()=>{if(!sel)return;if(sel.q0){sel.m.quaternion.copy(sel.q0);sel.dir.copy(sel.dir0)}sel.to=null;sel.off.set(0,0,0);tune([990,660])};
+  $('done').onclick=()=>select(null);
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);if(e.isPrimary)pts.clear();pts.set(e.pointerId,xy(e));
+    if(pts.size>1){picked=null;down=null;pinch=0;return}
+    picked=hit(e);down={x:e.clientX,y:e.clientY,moved:false}};
+  cv.onpointermove=e=>{const a=pts.get(e.pointerId);if(!a)return;const dx=e.clientX-a.x,dy=e.clientY-a.y;pts.set(e.pointerId,xy(e));
+    if(pts.size===2){const[p,q]=[...pts.values()],d=Math.hypot(p.x-q.x,p.y-q.y);if(pinch)dist=Math.min(30,Math.max(4,dist*pinch/d));pinch=d;return}
+    if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)down.moved=true;
+    if(picked&&(picked===sel||move)){const u=2*dist*Math.tan(cam.fov*Math.PI/360)/cv.clientHeight,q=hold.quaternion.clone().invert();
+      if(picked.to){remember(picked);picked.to=null;picked.dir.copy(picked.dir0)}
+      shift(picked,new V(dx*u,-dy*u,0).applyQuaternion(q).divideScalar(root.scale.x))}
+    else{hold.rotation.y+=dx*.01;hold.rotation.x+=dy*.01}};
+  cv.onpointerup=e=>{pts.delete(e.pointerId);pinch=0;
+    if(down&&!down.moved&&picked){
+      if(joining&&sel&&picked!==sel){if(tree(sel).includes(picked))say3('ეს ნაწილი უკვე მასზეა მიერთებული.');else{side=0;attach(picked)}joining=false}
+      else{select(picked);beep(740,.09,0,'triangle')}}
+    picked=null;down=null};
+  cv.onpointercancel=e=>{pts.delete(e.pointerId);pinch=0;picked=null;down=null};
+  $('model').onchange=e=>{tune([523,659,784],'triangle');build(e.target.value);boom=0};
+  $('file').onchange=e=>{if(e.target.files[0])fromFile(e.target.files[0]);e.target.value=''};
+  $('reset').onclick=()=>{tune([1047,784,659,523],'triangle');$('boom').value=0;parts.forEach(p=>{if(p.q0){p.m.quaternion.copy(p.q0);p.dir.copy(p.dir0)}p.to=null;p.off.set(0,0,0)})};
+  (function loop(){requestAnimationFrame(loop);if($('lab').hidden)return;
+    const w=cv.clientWidth,h=cv.clientHeight;R.setPixelRatio(Math.min(2,devicePixelRatio));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.z=dist;
+    boom+=($('boom').value/100-boom)*.15;const k=boom,t=performance.now()/1000;parts.forEach(p=>{if(!!p.holo!==holo){skin(p);if(p===sel)glow(p,true)}});scan.visible=beam.visible=dust.visible=holo;scan.position.y=Math.sin(t*1.3)*2.2;dust.rotation.y=t*.15;rings.forEach((r,i)=>r.rotation.z=t*(i%2?-.5:.35));hold.position.y=Math.sin(t*1.5)*.08;if(auto&&!pts.size)hold.rotation.y+=.008;parts.forEach(p=>p.m.position.copy(p.home).addScaledVector(p.dir,k).add(p.off));R.render(scene,cam)})();
+  window.ctl={rotate(x,y){hold.rotation.y+=x;hold.rotation.x+=y},zoom(f){dist=Math.min(30,Math.max(4,dist*f))},explode(d){$('boom').value=Math.min(100,Math.max(0,+$('boom').value+d))}};
+  build('robot');return true;
+}
+function open3d(){
+  if(!window.THREE){say('3D ვერ ჩაიტვირთა. შეამოწმეთ ინტერნეტი.');return}
+  $('lab').hidden=false;try{G=G||lab()}catch(e){$('lab').hidden=true;say('ამ ტელეფონზე 3D ვერ გაიხსნა.')}
+}
+$('open3d').onclick=()=>{tune([440,660,880,1320],'triangle');open3d()};$('close').onclick=()=>{tune([880,440]);$('lab').hidden=true};
+$('sfx').onclick=e=>{sfx=!sfx;e.target.textContent='ეფექტები: '+(sfx?'ჩართული':'გამორთული');beep(880)};
+let last=0;$('boom').addEventListener('input',e=>{const v=+e.target.value;if(Math.abs(v-last)>=4){beep(200+v*8,.05,0,'square',.04);last=v}});
+
+let cam=null,tracker=null,prev=null,gap=0,starting=false;
+function stopHands(){if(cam){cam.getTracks().forEach(t=>t.stop());cam=null}$('cam').hidden=true;$('hands').textContent='✋ ჟესტები';prev=null;gap=0}
+async function startHands(){
+  if(starting)return;starting=true;const info=t=>$('info').textContent=t;
+  try{
+    info('კამერა და ხელის ამოცნობა იტვირთება...');
+    cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480}});
+    if(!tracker){
+      const base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+      const v=await import(base+'/vision_bundle.mjs');
+      tracker=await v.HandLandmarker.createFromOptions(await v.FilesetResolver.forVisionTasks(base+'/wasm'),{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:2});
+    }
+    const video=$('cam');video.srcObject=cam;video.hidden=false;await video.play();
+    if($('lab').hidden){stopHands();return}
+    $('hands').textContent='✋ გამორთვა';info('გაშლილი ხელი: ტრიალი. ცერი+საჩვენებელი ზემოთ/ქვემოთ: დაშლა. ორი ხელი: ზუმი.');
+    let seen=-1;
+    (function track(){
+      if(!cam)return;requestAnimationFrame(track);
+      if(video.currentTime===seen)return;seen=video.currentTime;
+      const hs=tracker.detectForVideo(video,performance.now()).landmarks;
+      const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+      if(hs.length===2){const g=d(hs[0][9],hs[1][9]);if(gap&&g>.05)window.ctl.zoom(gap/g);gap=g;prev=null;return}
+      gap=0;const h=hs[0];if(!h){prev=null;return}
+      const size=d(h[0],h[9]),pinch=d(h[4],h[8])<size*.35,open=[8,12,16,20].filter(i=>d(h[i],h[0])>size*1.5).length>=3;
+      const mode=pinch?'pinch':open?'open':'';const now={x:1-h[9].x,y:h[9].y,mode};
+      if(prev&&mode&&prev.mode===mode){const dx=now.x-prev.x,dy=now.y-prev.y;
+        if(mode==='open')window.ctl.rotate(dx*6,dy*4);else window.ctl.explode(-dy*250)}
+      prev=now;
+    })();
+  }catch(e){stopHands();info('ჟესტები ვერ ჩაირთო. საჭიროა კამერის ნებართვა, ინტერნეტი და https ბმული.')}
+  finally{starting=false}
+}
+$('hands').onclick=()=>{if(starting)return;cam?stopHands():startHands()};
+$('close').addEventListener('click',stopHands);
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
